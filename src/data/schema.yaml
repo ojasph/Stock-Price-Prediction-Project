@@ -1,0 +1,42 @@
+# Schema for raw OHLCV stock data ingested from yfinance
+# Each field specifies dtype, whether it is required, and valid value bounds.
+# validate.py uses this file to enforce data quality at ingestion time.
+
+columns:
+  Open:
+    dtype: float
+    required: true
+    min: 0.0
+
+  High:
+    dtype: float
+    required: true
+    min: 0.0
+
+  Low:
+    dtype: float
+    required: true
+    min: 0.0
+
+  Close:
+    dtype: float
+    required: true
+    min: 0.0
+
+  Volume:
+    dtype: float
+    required: true
+    min: 0.0
+
+  Adj_Close:
+    dtype: float
+    required: false
+    min: 0.0
+
+constraints:
+  # High must always be >= Low
+  high_gte_low: true
+  # Maximum fraction of missing values allowed per column before hard failure
+  max_missing_fraction: 0.02
+  # Minimum number of rows required in the dataset
+  min_rows: 100

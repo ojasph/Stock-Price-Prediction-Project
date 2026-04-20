@@ -1,0 +1,47 @@
+project:
+  name: "Stock-Price-Prediction"
+  version: "1.0.0"
+  random_seed: 42
+
+data:
+  ticker: "AAPL"                        # Stock ticker symbol
+  start_date: "2018-01-01"
+  end_date: "2024-12-31"
+  train_split: 0.7
+  val_split: 0.15
+  # test_split: 0.15 (implicit remainder)
+  raw_dir: "data/raw"
+  interim_dir: "data/interim"
+  processed_dir: "data/processed"
+  predictions_dir: "data/predictions"
+
+features:
+  target_column: "target"               # Binary: 1 if next-day return > 0
+  price_column: "Close"
+  moving_average_windows: [5, 20]
+  rsi_period: 14
+  volatility_window: 10
+  lag_days: [1, 2, 3, 5]
+
+model:
+  name: "RandomForestClassifier"
+  params:
+    n_estimators: 100
+    max_depth: 10
+    min_samples_split: 5
+    random_state: 42
+
+mlflow:
+  tracking_uri: "mlruns"
+  experiment_name: "stock-price-prediction"
+
+api:
+  host: "0.0.0.0"
+  port: 8000
+  model_version: "Production"
+
+monitoring:
+  drift_threshold: 0.1                  # KS-test p-value threshold
+  alert_error_rate_threshold: 0.05
+  prometheus_port: 9090
+  grafana_port: 3000

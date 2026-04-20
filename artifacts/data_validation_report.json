@@ -1,0 +1,31 @@
+{
+  "timestamp": "2026-04-20T23:17:37.894553",
+  "input_file": "data/raw/AAPL_raw_20260420.csv",
+  "rows": 1760,
+  "columns": [
+    "Close",
+    "High",
+    "Low",
+    "Open",
+    "Volume"
+  ],
+  "passed": true,
+  "errors": [],
+  "warnings": [],
+  "summary": {
+    "missing_per_column": {
+      "Close": 0,
+      "High": 0,
+      "Low": 0,
+      "Open": 0,
+      "Volume": 0
+    },
+    "dtypes": {
+      "Close": "float64",
+      "High": "float64",
+      "Low": "float64",
+      "Open": "float64",
+      "Volume": "int64"
+    }
+  }
+}

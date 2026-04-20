@@ -1,0 +1,68 @@
+stages:
+  # ─────────────────────────────────────────────────────────────
+  # Stage 1: Data Ingestion
+  #   Fetches raw OHLCV data from Yahoo Finance.
+  #   DVC tracks the output CSV so reruns are skipped when
+  #   config parameters have not changed.
+  # ─────────────────────────────────────────────────────────────
+  ingest:
+    cmd: python -m src.data.ingest
+    deps:
+      - src/data/ingest.py
+      - configs/config.yaml
+    params:
+      - configs/config.yaml:
+          - data.ticker
+          - data.start_date
+          - data.end_date
+    outs:
+      - data/raw:
+          cache: true
+          persist: true        # keeps file between runs even if stage is skipped
+
+  # ─────────────────────────────────────────────────────────────
+  # Stage 2: Data Validation
+  #   Runs schema checks and writes a JSON report.
+  #   Fails the pipeline if data quality is below threshold.
+  # ─────────────────────────────────────────────────────────────
+  validate:
+    cmd: >
+      python -m src.data.validate
+      --input $(ls data/raw/*.csv | sort | tail -1)
+      --report artifacts
+    deps:
+      - src/data/validate.py
+      - src/data/schema.yaml
+      - data/raw
+    outs:
+      - artifacts/data_validation_report.json:
+          cache: false          # report is regenerated each run
+
+  # ─────────────────────────────────────────────────────────────
+  # Stage 3 + 4: Feature Engineering
+  #   Cleans data, engineers features, saves processed CSV,
+  #   and writes the drift baseline JSON.
+  # ─────────────────────────────────────────────────────────────
+  build_features:
+    cmd: python -m src.pipelines.data_pipeline --skip-ingest
+    deps:
+      - src/pipelines/data_pipeline.py
+      - src/features/build_features.py
+      - src/features/indicators.py
+      - data/raw
+      - artifacts/data_validation_report.json
+      - configs/config.yaml
+    params:
+      - configs/config.yaml:
+          - data.train_split
+          - features.moving_average_windows
+          - features.rsi_period
+          - features.volatility_window
+          - features.lag_days
+    outs:
+      - data/interim:
+          cache: true
+      - data/processed:
+          cache: true
+      - artifacts/drift_baseline/stats.json:
+          cache: true
