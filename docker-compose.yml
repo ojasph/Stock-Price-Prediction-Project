@@ -1,0 +1,116 @@
+version: "3.9"
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Stock Price Prediction — Multi-container stack
+#
+# Services:
+#   api         FastAPI prediction service          → http://localhost:8000
+#   monitoring  Prometheus metrics exporter         → http://localhost:8001/metrics
+#   prometheus  Prometheus server                   → http://localhost:9090
+#   grafana     Grafana dashboard                   → http://localhost:3000
+#
+# All services share:
+#   • mlruns/       — MLflow tracking store (model registry)
+#   • data/         — raw, interim, processed, predictions
+#   • artifacts/    — drift baseline, metrics, logs
+#
+# Usage:
+#   docker-compose up --build           # start everything
+#   docker-compose up api               # start only the API
+#   docker-compose down                 # stop all services
+# ─────────────────────────────────────────────────────────────────────────────
+
+networks:
+  mlops-net:
+    driver: bridge
+
+volumes:
+  grafana_data:
+  prometheus_data:
+
+services:
+
+  # ── API service ─────────────────────────────────────────────────────────────
+  api:
+    build:
+      context: .
+      dockerfile: docker/api.Dockerfile
+    container_name: stock-api
+    ports:
+      - "8000:8000"
+    volumes:
+      # Shared state: model registry, data, artifacts
+      - ./mlruns:/app/mlruns
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./configs:/app/configs
+    environment:
+      - MLFLOW_TRACKING_URI=mlruns
+      - PYTHONPATH=/app
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      - mlops-net
+
+  # ── Monitoring metrics exporter ──────────────────────────────────────────────
+  monitoring:
+    build:
+      context: .
+      dockerfile: docker/monitoring.Dockerfile
+    container_name: stock-monitoring
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./data:/app/data
+      - ./artifacts:/app/artifacts
+      - ./configs:/app/configs
+    environment:
+      - PYTHONPATH=/app
+    depends_on:
+      - api
+    restart: unless-stopped
+    networks:
+      - mlops-net
+
+  # ── Prometheus ───────────────────────────────────────────────────────────────
+  prometheus:
+    image: prom/prometheus:v2.51.0
+    container_name: stock-prometheus
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - prometheus_data:/prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.path=/prometheus"
+      - "--storage.tsdb.retention.time=15d"
+      - "--web.enable-lifecycle"
+    depends_on:
+      - monitoring
+    restart: unless-stopped
+    networks:
+      - mlops-net
+
+  # ── Grafana ──────────────────────────────────────────────────────────────────
+  grafana:
+    image: grafana/grafana:10.4.0
+    container_name: stock-grafana
+    ports:
+      - "3000:3000"
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
+    environment:
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+    depends_on:
+      - prometheus
+    restart: unless-stopped
+    networks:
+      - mlops-net

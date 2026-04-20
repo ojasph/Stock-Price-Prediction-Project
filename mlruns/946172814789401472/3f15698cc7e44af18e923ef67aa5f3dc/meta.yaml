@@ -1,0 +1,15 @@
+artifact_uri: /mnt/d_disk/ch22b007/Stock-Price-Prediction-Project/mlruns/946172814789401472/3f15698cc7e44af18e923ef67aa5f3dc/artifacts
+end_time: 1776711783493
+entry_point_name: ''
+experiment_id: '946172814789401472'
+lifecycle_stage: active
+run_id: 3f15698cc7e44af18e923ef67aa5f3dc
+run_name: peaceful-goose-908
+run_uuid: 3f15698cc7e44af18e923ef67aa5f3dc
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1776711778650
+status: 3
+tags: []
+user_id: ch22b007

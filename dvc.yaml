@@ -66,3 +66,27 @@ stages:
           cache: true
       - artifacts/drift_baseline/stats.json:
           cache: true
+
+  # ─────────────────────────────────────────────────────────────
+  # Stage 5: Model Training
+  #   Trains the classifier, logs to MLflow, promotes to Staging.
+  #   Skipped automatically by DVC when data/processed and model
+  #   params have not changed since the last run.
+  # ─────────────────────────────────────────────────────────────
+  train:
+    cmd: python -m src.pipelines.training_pipeline --min-f1 0.50
+    deps:
+      - src/pipelines/training_pipeline.py
+      - src/models/train.py
+      - src/models/evaluate.py
+      - src/models/registry.py
+      - data/processed
+      - configs/config.yaml
+    params:
+      - configs/config.yaml:
+          - model.params
+          - data.train_split
+          - data.val_split
+    outs:
+      - artifacts/metrics:
+          cache: false        # metrics JSON regenerated each run; not cached

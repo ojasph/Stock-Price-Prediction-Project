@@ -1,0 +1,47 @@
+artifact_path: model
+flavors:
+  python_function:
+    env:
+      conda: conda.yaml
+      virtualenv: python_env.yaml
+    loader_module: mlflow.sklearn
+    model_path: model.pkl
+    predict_fn: predict
+    python_version: 3.11.15
+  sklearn:
+    code: null
+    pickled_model: model.pkl
+    serialization_format: cloudpickle
+    sklearn_version: 1.8.0
+is_signature_from_type_hint: false
+mlflow_version: 2.22.4
+model_size_bytes: 11405099
+model_uuid: ac2ef826c1e3463bb9e81a057af14002
+prompts: null
+run_id: 3f15698cc7e44af18e923ef67aa5f3dc
+saved_input_example_info:
+  artifact_path: input_example.json
+  pandas_orient: split
+  serving_input_path: serving_input_example.json
+  type: dataframe
+signature:
+  inputs: '[{"type": "double", "name": "log_return", "required": true}, {"type": "double",
+    "name": "pct_return", "required": true}, {"type": "double", "name": "sma_5", "required":
+    true}, {"type": "double", "name": "close_to_sma_5", "required": true}, {"type":
+    "double", "name": "sma_20", "required": true}, {"type": "double", "name": "close_to_sma_20",
+    "required": true}, {"type": "double", "name": "rsi", "required": true}, {"type":
+    "double", "name": "macd_line", "required": true}, {"type": "double", "name": "macd_signal",
+    "required": true}, {"type": "double", "name": "macd_hist", "required": true},
+    {"type": "double", "name": "bb_upper", "required": true}, {"type": "double", "name":
+    "bb_mid", "required": true}, {"type": "double", "name": "bb_lower", "required":
+    true}, {"type": "double", "name": "bb_width", "required": true}, {"type": "double",
+    "name": "atr", "required": true}, {"type": "double", "name": "volatility", "required":
+    true}, {"type": "double", "name": "volume_sma_5", "required": true}, {"type":
+    "double", "name": "volume_ratio", "required": true}, {"type": "double", "name":
+    "log_return_lag1", "required": true}, {"type": "double", "name": "log_return_lag2",
+    "required": true}, {"type": "double", "name": "log_return_lag3", "required": true},
+    {"type": "double", "name": "log_return_lag5", "required": true}]'
+  outputs: '[{"type": "long", "required": true}]'
+  params: null
+type_hint_from_example: false
+utc_time_created: '2026-04-20 19:03:00.161501'

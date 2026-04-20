@@ -1,0 +1,15 @@
+artifact_uri: /mnt/d_disk/ch22b007/Stock-Price-Prediction-Project/mlruns/946172814789401472/a9445651eaf74855a52e22822bb10239/artifacts
+end_time: 1776711226133
+entry_point_name: ''
+experiment_id: '946172814789401472'
+lifecycle_stage: active
+run_id: a9445651eaf74855a52e22822bb10239
+run_name: learned-sponge-137
+run_uuid: a9445651eaf74855a52e22822bb10239
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1776711222421
+status: 3
+tags: []
+user_id: ch22b007
