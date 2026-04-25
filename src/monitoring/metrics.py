@@ -252,8 +252,14 @@ def update_metrics(cfg: dict) -> None:
 # ---------------------------------------------------------------------------
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="Prometheus metrics exporter.")
+    parser.add_argument("--port", type=int, default=8001,
+                        help="Port to expose /metrics on (default: 8001)")
+    args = parser.parse_args()
+
     cfg  = load_config()
-    port = 8001
+    port = args.port
 
     logger.info(f"Starting metrics exporter on port {port}")
     start_http_server(port)

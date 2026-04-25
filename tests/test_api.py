@@ -51,6 +51,7 @@ def client(dummy_model, tmp_path):
     Skips the MLflow startup entirely — no network or mlruns dir needed.
     """
     app = create_app()
+    app.state._testing      = True   # bypass MLflow lifespan
     app.state.model         = dummy_model
     app.state.model_uri     = "test://dummy"
     app.state.model_version = "test-v1"
@@ -120,7 +121,8 @@ class TestReady:
     def test_not_ready_when_no_model(self, tmp_path):
         """503 is returned when model is absent from app.state."""
         app = create_app()
-        app.state.model = None   # simulate startup failure
+        app.state._testing = True   # bypass MLflow lifespan
+        app.state.model    = None   # simulate startup failure
         with TestClient(app, raise_server_exceptions=False) as c:
             resp = c.get("/ready")
         assert resp.status_code == 503
@@ -186,7 +188,8 @@ class TestPredict:
     def test_no_model_returns_503(self, sample_payload, tmp_path):
         """503 when model is not available."""
         app = create_app()
-        app.state.model = None
+        app.state._testing = True   # bypass MLflow lifespan
+        app.state.model    = None
         with TestClient(app, raise_server_exceptions=False) as c:
             resp = c.post("/predict", json=sample_payload)
         assert resp.status_code == 503

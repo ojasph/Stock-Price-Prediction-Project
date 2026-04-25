@@ -1,8 +1,38 @@
-Stock-Price-Prediction-Project/
-mlops/
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Testing
+.pytest_cache/
+
+# DVC
+.dvc/cache/
+
+# Data + artifacts (DVC handles these)
 data/
-logs/
-models/
-notebooks/
-src/
-partD/
+artifacts/
+
+# MLflow
+mlruns/
+
+# Packaging
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Misc
+.DS_Store
+
+# Optional
+fixes/
+
+.grafana/
+.prometheus/
+
+*.egg-info/
+mlops/

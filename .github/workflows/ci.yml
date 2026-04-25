@@ -1,0 +1,286 @@
+name: MLOps CI/CD Pipeline
+
+# ─────────────────────────────────────────────────────────────────────────────
+# Triggers:
+#   • Every push to main or develop
+#   • Every pull request targeting main
+#   • Weekly schedule (Sunday midnight) — keeps model fresh
+# ─────────────────────────────────────────────────────────────────────────────
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+  schedule:
+    - cron: "0 0 * * 0"   # every Sunday at midnight UTC
+  workflow_dispatch:       # allow manual trigger from GitHub Actions UI
+    inputs:
+      force_retrain:
+        description: "Force model retraining even if no drift detected"
+        required: false
+        default: "false"
+
+env:
+  PYTHON_VERSION: "3.11"
+  MLFLOW_TRACKING_URI: "mlruns"
+
+jobs:
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 1: Code quality — lint + type check
+  # ───────────────────────────────────────────────────────────────────────────
+  lint:
+    name: Code Quality
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install lint tools
+        run: pip install ruff
+
+      - name: Lint with ruff
+        run: ruff check src/ tests/ --ignore E501
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 2: Unit tests (Parts A–D)
+  # ───────────────────────────────────────────────────────────────────────────
+  test:
+    name: Unit Tests
+    runs-on: ubuntu-latest
+    needs: lint
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -e ".[dev]" || pip install -r requirements.txt
+
+      - name: Create required directories
+        run: |
+          mkdir -p data/{raw,interim,processed,predictions}
+          mkdir -p artifacts/{logs,metrics,drift_baseline}
+          mkdir -p mlruns
+
+      - name: Run unit tests
+        run: |
+          pytest tests/test_data.py tests/test_features.py -v --tb=short
+          pytest tests/test_api.py -v --tb=short
+
+      - name: Upload test results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-results
+          path: |
+            artifacts/logs/
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 3: Data pipeline
+  # ───────────────────────────────────────────────────────────────────────────
+  data-pipeline:
+    name: Data Pipeline
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.ref == 'refs/heads/main' || github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create directories
+        run: |
+          mkdir -p data/{raw,interim,processed,predictions}
+          mkdir -p artifacts/{logs,metrics,drift_baseline}
+          mkdir -p mlruns
+
+      - name: Run data pipeline
+        run: python -m src.pipelines.data_pipeline
+        env:
+          PYTHONPATH: .
+
+      - name: Upload processed data
+        uses: actions/upload-artifact@v4
+        with:
+          name: processed-data
+          path: |
+            data/processed/
+            data/interim/
+            artifacts/drift_baseline/
+            artifacts/data_validation_report.json
+          retention-days: 7
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 4: Model training + evaluation gate
+  # ───────────────────────────────────────────────────────────────────────────
+  train:
+    name: Train & Evaluate
+    runs-on: ubuntu-latest
+    needs: data-pipeline
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Download processed data
+        uses: actions/download-artifact@v4
+        with:
+          name: processed-data
+
+      - name: Create directories
+        run: mkdir -p artifacts/{logs,metrics} mlruns
+
+      - name: Train model
+        run: |
+          python -m src.pipelines.training_pipeline \
+            --min-f1 0.50 \
+            --auto-promote
+        env:
+          PYTHONPATH: .
+
+      - name: Run model tests
+        run: pytest tests/test_model.py -v --tb=short
+        env:
+          PYTHONPATH: .
+
+      - name: Upload MLflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mlflow-run
+          path: |
+            mlruns/
+            artifacts/metrics/
+          retention-days: 30
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 5: Build and validate Docker image
+  # ───────────────────────────────────────────────────────────────────────────
+  docker-build:
+    name: Docker Build
+    runs-on: ubuntu-latest
+    needs: train
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Download MLflow run
+        uses: actions/download-artifact@v4
+        with:
+          name: mlflow-run
+
+      - name: Build API image
+        run: |
+          docker build \
+            -f docker/api.Dockerfile \
+            -t stock-prediction-api:${{ github.sha }} \
+            -t stock-prediction-api:latest \
+            .
+
+      - name: Test health endpoint
+        run: |
+          docker run -d \
+            --name test-api \
+            -p 8000:8000 \
+            -v $(pwd)/mlruns:/app/mlruns \
+            -v $(pwd)/artifacts:/app/artifacts \
+            -e PYTHONPATH=/app \
+            stock-prediction-api:latest
+
+          # Wait for container to start
+          sleep 15
+
+          # Health check
+          curl -f http://localhost:8000/health || \
+            (docker logs test-api && exit 1)
+
+          docker stop test-api
+
+      - name: Build monitoring image
+        run: |
+          docker build \
+            -f docker/monitoring.Dockerfile \
+            -t stock-prediction-monitoring:${{ github.sha }} \
+            .
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Job 6: Drift check (runs on schedule / manual trigger)
+  # ───────────────────────────────────────────────────────────────────────────
+  drift-check:
+    name: Drift Check
+    runs-on: ubuntu-latest
+    needs: test
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Create directories
+        run: mkdir -p artifacts/{logs,drift_baseline} data/predictions
+
+      - name: Check drift triggers (dry run)
+        run: |
+          python -m src.pipelines.retrain_pipeline \
+            --dry-run \
+            --min-accuracy 0.50
+        env:
+          PYTHONPATH: .
+
+      - name: Upload drift report
+        uses: actions/upload-artifact@v4
+        with:
+          name: drift-report
+          path: artifacts/drift_report.json
+          retention-days: 7
+
+  # ───────────────────────────────────────────────────────────────────────────
+  # Summary step — post to job summary
+  # ───────────────────────────────────────────────────────────────────────────
+  summary:
+    name: Pipeline Summary
+    runs-on: ubuntu-latest
+    needs: [lint, test, docker-build]
+    if: always()
+    steps:
+      - name: Write summary
+        run: |
+          echo "## MLOps Pipeline Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Job | Status |" >> $GITHUB_STEP_SUMMARY
+          echo "|-----|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Lint | ${{ needs.lint.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Tests | ${{ needs.test.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Docker Build | ${{ needs.docker-build.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Commit:** ${{ github.sha }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Branch:** ${{ github.ref_name }}" >> $GITHUB_STEP_SUMMARY

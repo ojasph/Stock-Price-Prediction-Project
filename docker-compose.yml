@@ -1,23 +1,21 @@
 version: "3.9"
 
 # ─────────────────────────────────────────────────────────────────────────────
-# Stock Price Prediction — Multi-container stack
+# Stock Price Prediction — Full MLOps Stack
 #
-# Services:
-#   api         FastAPI prediction service          → http://localhost:8000
-#   monitoring  Prometheus metrics exporter         → http://localhost:8001/metrics
-#   prometheus  Prometheus server                   → http://localhost:9090
-#   grafana     Grafana dashboard                   → http://localhost:3000
+#  Service       Port    Purpose
+#  ──────────────────────────────────────────────────────────────────────────
+#  api           8000    FastAPI prediction service
+#  monitoring    8001    Prometheus metrics exporter  (/metrics)
+#  prometheus    9090    Prometheus TSDB + alert evaluation
+#  grafana       3000    Dashboard (admin / admin)
 #
-# All services share:
-#   • mlruns/       — MLflow tracking store (model registry)
-#   • data/         — raw, interim, processed, predictions
-#   • artifacts/    — drift baseline, metrics, logs
+# Quick start:
+#   docker-compose up --build
 #
-# Usage:
-#   docker-compose up --build           # start everything
-#   docker-compose up api               # start only the API
-#   docker-compose down                 # stop all services
+# Run individual services:
+#   docker-compose up api
+#   docker-compose up api monitoring prometheus grafana
 # ─────────────────────────────────────────────────────────────────────────────
 
 networks:
@@ -30,7 +28,7 @@ volumes:
 
 services:
 
-  # ── API service ─────────────────────────────────────────────────────────────
+  # ── Prediction API ──────────────────────────────────────────────────────────
   api:
     build:
       context: .
@@ -39,11 +37,10 @@ services:
     ports:
       - "8000:8000"
     volumes:
-      # Shared state: model registry, data, artifacts
-      - ./mlruns:/app/mlruns
-      - ./data:/app/data
-      - ./artifacts:/app/artifacts
-      - ./configs:/app/configs
+      - ./mlruns:/app/mlruns            # MLflow model registry
+      - ./data:/app/data                # raw / interim / processed / predictions
+      - ./artifacts:/app/artifacts      # drift baseline, logs, metrics
+      - ./configs:/app/configs          # config.yaml
     environment:
       - MLFLOW_TRACKING_URI=mlruns
       - PYTHONPATH=/app
@@ -57,7 +54,7 @@ services:
     networks:
       - mlops-net
 
-  # ── Monitoring metrics exporter ──────────────────────────────────────────────
+  # ── Prometheus metrics exporter ─────────────────────────────────────────────
   monitoring:
     build:
       context: .
@@ -72,12 +69,13 @@ services:
     environment:
       - PYTHONPATH=/app
     depends_on:
-      - api
+      api:
+        condition: service_healthy
     restart: unless-stopped
     networks:
       - mlops-net
 
-  # ── Prometheus ───────────────────────────────────────────────────────────────
+  # ── Prometheus ──────────────────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:v2.51.0
     container_name: stock-prometheus
@@ -85,6 +83,7 @@ services:
       - "9090:9090"
     volumes:
       - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./docker/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
       - prometheus_data:/prometheus
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
@@ -97,7 +96,7 @@ services:
     networks:
       - mlops-net
 
-  # ── Grafana ──────────────────────────────────────────────────────────────────
+  # ── Grafana ─────────────────────────────────────────────────────────────────
   grafana:
     image: grafana/grafana:10.4.0
     container_name: stock-grafana
@@ -107,8 +106,10 @@ services:
       - grafana_data:/var/lib/grafana
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
     environment:
+      - GF_SECURITY_ADMIN_USER=admin
       - GF_SECURITY_ADMIN_PASSWORD=admin
       - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH=/etc/grafana/provisioning/dashboards/stock_prediction.json
     depends_on:
       - prometheus
     restart: unless-stopped
