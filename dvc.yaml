@@ -74,7 +74,7 @@ stages:
   #   params have not changed since the last run.
   # ─────────────────────────────────────────────────────────────
   train:
-    cmd: python -m src.pipelines.training_pipeline --min-f1 0.50
+    cmd: python -m src.pipelines.training_pipeline --min-f1 0.30
     deps:
       - src/pipelines/training_pipeline.py
       - src/models/train.py

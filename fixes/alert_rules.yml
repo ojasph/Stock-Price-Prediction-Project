@@ -1,0 +1,72 @@
+groups:
+  - name: stock_prediction_alerts
+    interval: 30s        # evaluate rules every 30 seconds
+    rules:
+
+      # ── Alert 1: High error rate ──────────────────────────────────────────
+      # Fires when real-world error rate exceeds 5% (guideline requirement).
+      # Requires ground truth labels to be present in the prediction log.
+      - alert: HighErrorRate
+        expr: model_real_accuracy < 0.95
+        for: 2m          # must be true for 2 minutes before firing
+        labels:
+          severity: critical
+        annotations:
+          summary: "High prediction error rate detected"
+          description: >
+            Model real-world accuracy has dropped below 95%
+            (error rate > 5%) for more than 2 minutes.
+            Current accuracy: {{ $value | humanizePercentage }}.
+            Consider triggering retraining.
+
+      # ── Alert 2: Data drift detected ─────────────────────────────────────
+      # Fires when any feature's KS-test p-value drops below the threshold,
+      # meaning the input distribution has shifted from the training baseline.
+      - alert: DataDriftDetected
+        expr: data_drift_detected == 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Input data drift detected for feature {{ $labels.feature }}"
+          description: >
+            Feature '{{ $labels.feature }}' shows statistically significant
+            distributional drift (KS-test p-value < drift_threshold).
+            This may degrade model performance. Consider retraining.
+
+      # ── Alert 3: Low real-world accuracy ─────────────────────────────────
+      - alert: LowModelAccuracy
+        expr: model_real_accuracy < 0.50
+        for: 5m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Model accuracy is worse than random (< 50%)"
+          description: >
+            Real-world model accuracy has fallen below 50%,
+            meaning predictions are worse than a coin flip.
+            Immediate retraining is required.
+
+      # ── Alert 4: Monitoring exporter down ────────────────────────────────
+      - alert: MonitoringExporterDown
+        expr: up{job="stock-monitoring"} == 0
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Stock monitoring exporter is unreachable"
+          description: >
+            Prometheus cannot scrape the monitoring exporter at port 8001.
+            Check that the monitoring container is running.
+
+      # ── Alert 5: No predictions received ─────────────────────────────────
+      - alert: NoPredictionsReceived
+        expr: increase(prediction_total[1h]) == 0
+        for: 1h
+        labels:
+          severity: warning
+        annotations:
+          summary: "No predictions received in the last hour"
+          description: >
+            The prediction counter has not increased in 1 hour.
+            The API may be down or receiving no traffic.

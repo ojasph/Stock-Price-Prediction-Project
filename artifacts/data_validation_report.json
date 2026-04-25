@@ -1,6 +1,6 @@
 {
-  "timestamp": "2026-04-20T23:17:37.894553",
-  "input_file": "data/raw/AAPL_raw_20260420.csv",
+  "timestamp": "2026-04-25T14:08:16.928024",
+  "input_file": "data/raw/AAPL_raw_20260425.csv",
   "rows": 1760,
   "columns": [
     "Close",

@@ -1,0 +1,15 @@
+artifact_uri: /mnt/d_disk/ch22b007/Stock-Price-Prediction-Project/mlruns/946172814789401472/5709d7240d2f4915a14f3f4722e51847/artifacts
+end_time: 1777107206941
+entry_point_name: ''
+experiment_id: '946172814789401472'
+lifecycle_stage: active
+run_id: 5709d7240d2f4915a14f3f4722e51847
+run_name: nosy-lark-684
+run_uuid: 5709d7240d2f4915a14f3f4722e51847
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1777107202122
+status: 3
+tags: []
+user_id: ch22b007

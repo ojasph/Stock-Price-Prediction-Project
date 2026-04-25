@@ -1,0 +1,146 @@
+schema: '2.0'
+stages:
+  ingest:
+    cmd: python -m src.data.ingest
+    deps:
+    - path: configs/config.yaml
+      hash: md5
+      md5: 6e2d90e677265c033a1d574d0bc0590c
+      size: 1213
+    - path: src/data/ingest.py
+      hash: md5
+      md5: e8af452027bf3108ddd51e04ae4ee063
+      size: 3668
+    params:
+      configs/config.yaml:
+        data.end_date: '2024-12-31'
+        data.start_date: '2018-01-01'
+        data.ticker: AAPL
+    outs:
+    - path: data/raw
+      hash: md5
+      md5: f939c044225b03bb45b97fa04cfb68ea.dir
+      size: 331845
+      nfiles: 2
+  validate:
+    cmd: "python -m src.data.validate --input $(ls data/raw/*.csv | sort | tail -1)
+      --report artifacts\n"
+    deps:
+    - path: data/raw
+      hash: md5
+      md5: f939c044225b03bb45b97fa04cfb68ea.dir
+      size: 331845
+      nfiles: 2
+    - path: src/data/schema.yaml
+      hash: md5
+      md5: 44151d91ef7f63ac779030a6bf41dc52
+      size: 812
+    - path: src/data/validate.py
+      hash: md5
+      md5: f54487a9022223e1ba2e0104f5d971e5
+      size: 6164
+    outs:
+    - path: artifacts/data_validation_report.json
+      hash: md5
+      md5: 06d3c144d7b6cf08929124b3e947e7c0
+      size: 533
+  build_features:
+    cmd: python -m src.pipelines.data_pipeline --skip-ingest
+    deps:
+    - path: artifacts/data_validation_report.json
+      hash: md5
+      md5: b37692d4ef639ee515fd0c9c3d9dfcb2
+      size: 533
+    - path: configs/config.yaml
+      hash: md5
+      md5: 6e2d90e677265c033a1d574d0bc0590c
+      size: 1213
+    - path: data/raw
+      hash: md5
+      md5: f939c044225b03bb45b97fa04cfb68ea.dir
+      size: 331845
+      nfiles: 2
+    - path: src/features/build_features.py
+      hash: md5
+      md5: 3faece355ea8ab0a136b5ebc6583a92f
+      size: 7889
+    - path: src/features/indicators.py
+      hash: md5
+      md5: 021c8ffd697eec9dd87da64abcbae609
+      size: 5431
+    - path: src/pipelines/data_pipeline.py
+      hash: md5
+      md5: d6732791ec895087e068b60054087edd
+      size: 7138
+    params:
+      configs/config.yaml:
+        data.train_split: 0.7
+        features.lag_days:
+        - 1
+        - 2
+        - 3
+        - 5
+        features.moving_average_windows:
+        - 5
+        - 20
+        features.rsi_period: 14
+        features.volatility_window: 10
+    outs:
+    - path: artifacts/drift_baseline/stats.json
+      hash: md5
+      md5: a52330bcfeaa103acfe5f76dcc905039
+      size: 9429
+    - path: data/interim
+      hash: md5
+      md5: e89d793f93aea98879c19a45e93fb5ef.dir
+      size: 165292
+      nfiles: 1
+    - path: data/processed
+      hash: md5
+      md5: 45194282f4404aa84859473b80a9d730.dir
+      size: 766213
+      nfiles: 1
+  train:
+    cmd: python -m src.pipelines.training_pipeline --min-f1 0.30
+    deps:
+    - path: configs/config.yaml
+      hash: md5
+      md5: 6e2d90e677265c033a1d574d0bc0590c
+      size: 1213
+    - path: data/processed
+      hash: md5
+      md5: 45194282f4404aa84859473b80a9d730.dir
+      size: 766213
+      nfiles: 1
+    - path: src/models/evaluate.py
+      hash: md5
+      md5: 07edb7d290e8cd2a1af3571fa77ada07
+      size: 6352
+    - path: src/models/registry.py
+      hash: md5
+      md5: 5a804ef01f49876e08f61ab956e76f45
+      size: 6963
+    - path: src/models/train.py
+      hash: md5
+      md5: 04094bf682b7b1ce2c204eed4d725ab9
+      size: 10260
+    - path: src/pipelines/training_pipeline.py
+      hash: md5
+      md5: 22dd26270977b6488302a9856bf5802d
+      size: 5875
+    params:
+      configs/config.yaml:
+        data.train_split: 0.7
+        data.val_split: 0.15
+        model.params:
+          n_estimators: 300
+          max_depth: 20
+          min_samples_split: 2
+          min_samples_leaf: 1
+          class_weight: balanced
+    outs:
+    - path: artifacts/metrics
+      hash: md5
+      md5: faecb0b20350f4cc9f428596a02393a8.dir
+      size: 1186
+      nfiles: 4

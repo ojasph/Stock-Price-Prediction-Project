@@ -1,0 +1,15 @@
+artifact_uri: /mnt/d_disk/ch22b007/Stock-Price-Prediction-Project/mlruns/946172814789401472/53f04e69b3f24b4489510a5562dda785/artifacts
+end_time: 1777107226962
+entry_point_name: ''
+experiment_id: '946172814789401472'
+lifecycle_stage: active
+run_id: 53f04e69b3f24b4489510a5562dda785
+run_name: likeable-stoat-861
+run_uuid: 53f04e69b3f24b4489510a5562dda785
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1777107222075
+status: 3
+tags: []
+user_id: ch22b007
