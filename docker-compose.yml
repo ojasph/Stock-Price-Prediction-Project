@@ -3,19 +3,24 @@ version: "3.9"
 # ─────────────────────────────────────────────────────────────────────────────
 # Stock Price Prediction — Full MLOps Stack
 #
-#  Service       Port    Purpose
+#  Service       Host Port   Container Port   URL
 #  ──────────────────────────────────────────────────────────────────────────
-#  api           8000    FastAPI prediction service
-#  monitoring    8001    Prometheus metrics exporter  (/metrics)
-#  prometheus    9090    Prometheus TSDB + alert evaluation
-#  grafana       3000    Dashboard (admin / admin)
+#  api           8002        8002             http://localhost:8002
+#  monitoring    8001        8001             http://localhost:8001/metrics
+#  prometheus    9091        9090             http://localhost:9091
+#  grafana       3001        3000             http://localhost:3001
 #
-# Quick start:
+# These ports are chosen to avoid conflicts on the senaicluster
+# (9090 and 3000 are already in use).
+#
+# Start everything:
 #   docker-compose up --build
 #
-# Run individual services:
+# Start only the API (after training locally):
 #   docker-compose up api
-#   docker-compose up api monitoring prometheus grafana
+#
+# Stop everything:
+#   docker-compose down
 # ─────────────────────────────────────────────────────────────────────────────
 
 networks:
@@ -28,24 +33,24 @@ volumes:
 
 services:
 
-  # ── Prediction API ──────────────────────────────────────────────────────────
+  # ── FastAPI prediction service ───────────────────────────────────────────────
   api:
     build:
       context: .
       dockerfile: docker/api.Dockerfile
     container_name: stock-api
     ports:
-      - "8000:8000"
+      - "8002:8002"           # host:container — avoids clash with other services
     volumes:
-      - ./mlruns:/app/mlruns            # MLflow model registry
-      - ./data:/app/data                # raw / interim / processed / predictions
-      - ./artifacts:/app/artifacts      # drift baseline, logs, metrics
-      - ./configs:/app/configs          # config.yaml
+      - ./mlruns:/app/mlruns           # shared MLflow model registry
+      - ./data:/app/data               # prediction log lives here
+      - ./artifacts:/app/artifacts     # drift baseline, logs, metrics
+      - ./configs:/app/configs         # config.yaml
     environment:
-      - MLFLOW_TRACKING_URI=mlruns
       - PYTHONPATH=/app
+      - MLFLOW_TRACKING_URI=mlruns
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      test: ["CMD", "curl", "-f", "http://localhost:8002/health"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -54,7 +59,7 @@ services:
     networks:
       - mlops-net
 
-  # ── Prometheus metrics exporter ─────────────────────────────────────────────
+  # ── Prometheus metrics exporter ──────────────────────────────────────────────
   monitoring:
     build:
       context: .
@@ -75,12 +80,12 @@ services:
     networks:
       - mlops-net
 
-  # ── Prometheus ──────────────────────────────────────────────────────────────
+  # ── Prometheus ───────────────────────────────────────────────────────────────
   prometheus:
     image: prom/prometheus:v2.51.0
     container_name: stock-prometheus
     ports:
-      - "9090:9090"
+      - "9091:9090"           # expose on 9091 — 9090 already used on cluster
     volumes:
       - ./docker/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - ./docker/alert_rules.yml:/etc/prometheus/alert_rules.yml:ro
@@ -96,12 +101,12 @@ services:
     networks:
       - mlops-net
 
-  # ── Grafana ─────────────────────────────────────────────────────────────────
+  # ── Grafana ──────────────────────────────────────────────────────────────────
   grafana:
     image: grafana/grafana:10.4.0
     container_name: stock-grafana
     ports:
-      - "3000:3000"
+      - "3001:3000"           # expose on 3001 — 3000 already used on cluster
     volumes:
       - grafana_data:/var/lib/grafana
       - ./docker/grafana/provisioning:/etc/grafana/provisioning:ro
