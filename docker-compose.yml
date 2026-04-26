@@ -10,9 +10,6 @@ version: "3.9"
 #  prometheus    9091        9090             http://localhost:9091
 #  grafana       3001        3000             http://localhost:3001
 #
-# These ports are chosen to avoid conflicts on the senaicluster
-# (9090 and 3000 are already in use).
-#
 # Start everything:
 #   docker-compose up --build
 #
