@@ -42,6 +42,15 @@
 | **Containerisation** | Docker + Docker Compose |
 | **Pipeline scheduling** | Custom Python scheduler (scripts/run_pipeline_scheduler.py) |
 
+## Documentation
+
+Full project documentation is in the [`docs/`](docs/) folder:
+- [Architecture Document](docs/01_Architecture_Document.docx)
+- [High-Level Design](docs/02_High_Level_Design.docx)
+- [Low-Level Design](docs/03_Low_Level_Design.docx)
+- [Test Plan & Cases](docs/04_Test_Plan_and_Cases.docx)
+- [User Manual](docs/05_User_Manual.docx)
+
 ---
 
 ## 2. Directory Structure
