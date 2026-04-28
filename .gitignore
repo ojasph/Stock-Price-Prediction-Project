@@ -36,3 +36,4 @@ fixes/
 
 *.egg-info/
 mlops/
+airflow_home/

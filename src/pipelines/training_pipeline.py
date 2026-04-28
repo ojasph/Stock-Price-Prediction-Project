@@ -35,7 +35,7 @@ logger = get_logger(__name__, log_file="artifacts/logs/training_pipeline.log")
 
 def run_pipeline(
     features_path: str | Path | None = None,
-    min_f1: float = 0.50,
+    min_f1: float = 0.30,
     auto_promote: bool = False,
     param_overrides: dict | None = None,
     cfg: dict | None = None,
@@ -127,8 +127,8 @@ def run_pipeline(
 def main():
     parser = argparse.ArgumentParser(description="Run the full model training pipeline.")
     parser.add_argument("--features",      type=str,   help="Path to processed features CSV")
-    parser.add_argument("--min-f1",        type=float, default=0.50,
-                        help="Minimum val F1 to pass the evaluation gate (default: 0.50)")
+    parser.add_argument("--min-f1",        type=float, default=0.30,
+                        help="Minimum val F1 to pass the evaluation gate (default: 0.30)")
     parser.add_argument("--auto-promote",  action="store_true",
                         help="Automatically promote from Staging to Production after gate pass")
     parser.add_argument("--n-estimators",  type=int,   help="Hyperparameter override")

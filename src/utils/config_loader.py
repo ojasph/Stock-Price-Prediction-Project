@@ -9,6 +9,7 @@ Usage:
     cfg = load_config()                 # loads configs/config.yaml
     cfg = load_config("configs/model_config.yaml")
 """
+from __future__ import annotations
 
 from pathlib import Path
 import yaml
