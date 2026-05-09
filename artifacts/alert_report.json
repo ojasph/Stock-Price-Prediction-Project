@@ -1,6 +1,6 @@
 {
-  "evaluated_at": "2026-04-25T16:46:42.633584",
-  "n_records": 621,
+  "evaluated_at": "2026-05-02T09:14:46.173609",
+  "n_records": 1063,
   "alerts_firing": [
     {
       "name": "HighErrorRate",

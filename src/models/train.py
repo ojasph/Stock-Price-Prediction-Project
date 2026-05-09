@@ -114,7 +114,16 @@ def _compute_metrics(y_true: pd.Series, y_pred: np.ndarray, y_prob: np.ndarray) 
         "roc_auc":   float(roc_auc_score(y_true, y_prob)),
     }
 
-
+def build_run_name(cfg, min_f1):
+    params = cfg["model"]["params"]
+    return (
+        f"RF_"
+        f"n{params['n_estimators']}_"
+        f"d{params['max_depth']}_"
+        f"split{params['min_samples_split']}_"
+        f"leaf{params['min_samples_leaf']}_"
+        f"f1_{min_f1}"
+    )
 # ---------------------------------------------------------------------------
 # Core training function
 # ---------------------------------------------------------------------------
@@ -177,7 +186,9 @@ def train(
     mlflow.set_tracking_uri(mlflow_cfg["tracking_uri"])
     mlflow.set_experiment(mlflow_cfg["experiment_name"])
 
-    with mlflow.start_run() as run:
+    run_name = build_run_name(cfg, min_f1 = 0.3)
+    
+    with mlflow.start_run(run_name=run_name) as run:
         run_id = run.info.run_id
         logger.info(f"MLflow run started: {run_id}")
 

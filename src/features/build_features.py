@@ -2,7 +2,7 @@
 features/build_features.py
 --------------------------
 Transforms cleaned interim data into a model-ready feature matrix.
-Also computes and saves the statistical drift baseline (Part B requirement).
+Also computes and saves the statistical drift baseline.
 
 Steps:
   1. Load cleaned CSV from data/interim/

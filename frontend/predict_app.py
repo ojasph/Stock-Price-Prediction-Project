@@ -35,7 +35,7 @@ from src.features.indicators import (
 )
 
 app   = Flask(__name__)
-API   = "http://localhost:8000"
+API   = "http://localhost:8001"
 
 
 # ---------------------------------------------------------------------------

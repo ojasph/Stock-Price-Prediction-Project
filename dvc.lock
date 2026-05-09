@@ -5,8 +5,8 @@ stages:
     deps:
     - path: configs/config.yaml
       hash: md5
-      md5: 6e2d90e677265c033a1d574d0bc0590c
-      size: 1213
+      md5: dfe96c9e0c77f87c35f60d9918634578
+      size: 1098
     - path: src/data/ingest.py
       hash: md5
       md5: e8af452027bf3108ddd51e04ae4ee063
@@ -19,18 +19,18 @@ stages:
     outs:
     - path: data/raw
       hash: md5
-      md5: f939c044225b03bb45b97fa04cfb68ea.dir
-      size: 331845
-      nfiles: 2
+      md5: 965f1e1a815616abbb7290fc0a9fde32.dir
+      size: 829541
+      nfiles: 5
   validate:
     cmd: "python -m src.data.validate --input $(ls data/raw/*.csv | sort | tail -1)
       --report artifacts\n"
     deps:
     - path: data/raw
       hash: md5
-      md5: f939c044225b03bb45b97fa04cfb68ea.dir
-      size: 331845
-      nfiles: 2
+      md5: 965f1e1a815616abbb7290fc0a9fde32.dir
+      size: 829541
+      nfiles: 5
     - path: src/data/schema.yaml
       hash: md5
       md5: 44151d91ef7f63ac779030a6bf41dc52
@@ -42,28 +42,28 @@ stages:
     outs:
     - path: artifacts/data_validation_report.json
       hash: md5
-      md5: 06d3c144d7b6cf08929124b3e947e7c0
+      md5: da1d8bfd93ea3b17c35df55c861f6262
       size: 533
   build_features:
     cmd: python -m src.pipelines.data_pipeline --skip-ingest
     deps:
     - path: artifacts/data_validation_report.json
       hash: md5
-      md5: b37692d4ef639ee515fd0c9c3d9dfcb2
+      md5: a0e70bd96a379bb71ea987194e0aa1eb
       size: 533
     - path: configs/config.yaml
       hash: md5
-      md5: 6e2d90e677265c033a1d574d0bc0590c
-      size: 1213
+      md5: dfe96c9e0c77f87c35f60d9918634578
+      size: 1098
     - path: data/raw
       hash: md5
-      md5: f939c044225b03bb45b97fa04cfb68ea.dir
-      size: 331845
-      nfiles: 2
+      md5: 965f1e1a815616abbb7290fc0a9fde32.dir
+      size: 829541
+      nfiles: 5
     - path: src/features/build_features.py
       hash: md5
-      md5: 3faece355ea8ab0a136b5ebc6583a92f
-      size: 7889
+      md5: d905a900ef5bf07b61ae3e82010286e1
+      size: 7868
     - path: src/features/indicators.py
       hash: md5
       md5: 021c8ffd697eec9dd87da64abcbae609
@@ -88,29 +88,29 @@ stages:
     outs:
     - path: artifacts/drift_baseline/stats.json
       hash: md5
-      md5: a52330bcfeaa103acfe5f76dcc905039
-      size: 9429
+      md5: 3791a5f6c803588c7faac158255c6cdc
+      size: 9445
     - path: data/interim
       hash: md5
-      md5: e89d793f93aea98879c19a45e93fb5ef.dir
-      size: 165292
+      md5: 92db287679894a4b659c0c3029b31332.dir
+      size: 165254
       nfiles: 1
     - path: data/processed
       hash: md5
-      md5: 45194282f4404aa84859473b80a9d730.dir
-      size: 766213
+      md5: 13a98545879c9f6ecd8ae004c5f3e47e.dir
+      size: 766315
       nfiles: 1
   train:
     cmd: python -m src.pipelines.training_pipeline --min-f1 0.30
     deps:
     - path: configs/config.yaml
       hash: md5
-      md5: 6e2d90e677265c033a1d574d0bc0590c
-      size: 1213
+      md5: 152d6c9ea8687123f14d255960d4a1ab
+      size: 1088
     - path: data/processed
       hash: md5
-      md5: 45194282f4404aa84859473b80a9d730.dir
-      size: 766213
+      md5: 2d9ab9330e6a9c0f8778d351d2f39288.dir
+      size: 766164
       nfiles: 1
     - path: src/models/evaluate.py
       hash: md5
@@ -122,25 +122,25 @@ stages:
       size: 6963
     - path: src/models/train.py
       hash: md5
-      md5: 04094bf682b7b1ce2c204eed4d725ab9
-      size: 10260
+      md5: 39752e568cd12cbb4fdd51264730c019
+      size: 10621
     - path: src/pipelines/training_pipeline.py
       hash: md5
-      md5: 22dd26270977b6488302a9856bf5802d
+      md5: 39b202f6d1d2fb6212df3654bb4e2feb
       size: 5875
     params:
       configs/config.yaml:
         data.train_split: 0.7
         data.val_split: 0.15
         model.params:
-          n_estimators: 300
-          max_depth: 20
+          n_estimators: 500
+          max_depth: 40
           min_samples_split: 2
           min_samples_leaf: 1
           class_weight: balanced
     outs:
     - path: artifacts/metrics
       hash: md5
-      md5: faecb0b20350f4cc9f428596a02393a8.dir
-      size: 1186
+      md5: 3cb4e9f3c8b9b08caec8574c4151e9c4.dir
+      size: 1202
       nfiles: 4

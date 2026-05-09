@@ -52,10 +52,12 @@ def minimal_cfg(tmp_path):
         "model": {
             "name": "RandomForestClassifier",
             "params": {
-                "n_estimators":   10,   # small for fast tests
-                "max_depth":      5,
-                "min_samples_split": 5,
-                "random_state":   42,
+                "n_estimators":      10,    # small for fast tests — keep suite fast
+                "max_depth":          5,
+                "min_samples_split":  5,
+                "min_samples_leaf":   1,    # matches config.yaml
+                "class_weight":      "balanced",  # matches config.yaml
+                "random_state":      42,
             },
         },
         "mlflow": {
